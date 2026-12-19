@@ -24,3 +24,8 @@
 - Implemented lean `std::net` framed TCP transport in `ink-net` (port 47821, timeouts, ACK loop).
 - Implemented `tiny-skia` vector-to-PNG renderer in `ink-ubuntu-daemon` with 1-Euro smoothing, Catmull-Rom pressure ribbons, dot support, and grid-stripped white background.
 - Verified `--demo` pipeline end-to-end into Ubuntu 24.04 Wayland clipboard.
+
+## 2026-12-19 — Zero-Config UDP Discovery & 6-Digit PIN Pairing
+- Added UDP LAN discovery beacon (port 47822) in `ink-net` with zero external crates.
+- Added one-time 6-digit PIN pairing and 256-bit token persistence (`~/.config/ink-bridge/tokens.txt`) in `ink-ubuntu-daemon`.
+- Verified end-to-end LAN discovery, pairing, authenticated `PushVectors`, Wayland PNG clipboard paste, and `Ack` (~107 ms total).
