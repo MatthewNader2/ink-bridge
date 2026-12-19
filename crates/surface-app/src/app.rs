@@ -637,7 +637,7 @@ impl SurfaceApp {
             .anchor(Align2::LEFT_TOP, Vec2::new(14.0, 12.0))
             .show(ctx, |ui| {
                 pill_frame(ctx, dark).show(ui, |ui| {
-                    ui.horizontal_centered(|ui| {
+                    ui.horizontal(|ui| {
                         ui.spacing_mut().item_spacing.x = 3.0;
                         if icon_button(ui, Icon::Undo, false, dark, "Undo (Ctrl+Z)").clicked() {
                             self.doc.undo();
@@ -729,7 +729,7 @@ impl SurfaceApp {
             .anchor(Align2::CENTER_TOP, Vec2::new(0.0, 12.0))
             .show(ctx, |ui| {
                 pill_frame(ctx, dark).show(ui, |ui| {
-                    ui.horizontal_centered(|ui| {
+                    ui.horizontal(|ui| {
                         ui.spacing_mut().item_spacing.x = 3.0;
                         for (t, icon, tip) in [
                             (ActiveTool::Pen, Icon::Pen, "Pen (P) — Hold still to snap line/circle"),
@@ -799,7 +799,7 @@ impl SurfaceApp {
             .anchor(Align2::RIGHT_TOP, Vec2::new(-14.0, 12.0))
             .show(ctx, |ui| {
                 pill_frame(ctx, dark).show(ui, |ui| {
-                    ui.horizontal_centered(|ui| {
+                    ui.horizontal(|ui| {
                         ui.spacing_mut().item_spacing.x = 6.0;
 
                         if sel_count > 0 {
@@ -920,7 +920,7 @@ impl SurfaceApp {
                 .fixed_pos(Pos2::new(x, y))
                 .show(ctx, |ui| {
                     pill_frame(ctx, dark).show(ui, |ui| {
-                        ui.horizontal_centered(|ui| {
+                        ui.horizontal(|ui| {
                             ui.spacing_mut().item_spacing.x = 3.0;
                             let lock_icon = if self.lock_aspect_ratio {
                                 Icon::Lock
@@ -971,11 +971,14 @@ impl SurfaceApp {
         // Paper Popover
         if self.show_paper_menu {
             Area::new(Id::new("paper_popover"))
+                .order(egui::Order::Foreground)
+                .interactable(true)
                 .anchor(Align2::LEFT_TOP, Vec2::new(14.0, 56.0))
+                .default_width(260.0)
                 .show(ctx, |ui| {
                     pill_frame(ctx, dark).show(ui, |ui| {
                         ui.vertical(|ui| {
-                            ui.horizontal_centered(|ui| {
+                            ui.horizontal(|ui| {
                                 for (s, lbl) in [
                                     (PaperStyle::Blank, "Blank"),
                                     (PaperStyle::Ruled, "Ruled"),
@@ -988,7 +991,7 @@ impl SurfaceApp {
                                 }
                             });
                             ui.add_space(4.0);
-                            ui.horizontal_centered(|ui| {
+                            ui.horizontal(|ui| {
                                 if chip_button(ui, "Infinite", self.canvas_mode == CanvasMode::Infinite, dark).clicked() {
                                     self.canvas_mode = CanvasMode::Infinite;
                                 }
@@ -1022,11 +1025,14 @@ impl SurfaceApp {
         // LAN Popover
         if self.show_lan_menu {
             Area::new(Id::new("lan_popover"))
+                .order(egui::Order::Foreground)
+                .interactable(true)
                 .anchor(Align2::RIGHT_TOP, Vec2::new(-14.0, 56.0))
+                .default_width(250.0)
                 .show(ctx, |ui| {
                     pill_frame(ctx, dark).show(ui, |ui| {
                         ui.vertical(|ui| {
-                            ui.horizontal_centered(|ui| {
+                            ui.horizontal(|ui| {
                                 if ui.button("Discover").clicked() {
                                     self.trigger_discover(ctx);
                                 }
@@ -1036,7 +1042,7 @@ impl SurfaceApp {
                                         .hint_text("192.168.x.x:47821"),
                                 );
                             });
-                            ui.horizontal_centered(|ui| {
+                            ui.horizontal(|ui| {
                                 ui.add(
                                     egui::TextEdit::singleline(&mut self.pin_input)
                                         .desired_width(85.0)

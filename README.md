@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/inkbridge.png" alt="Ink Bridge" width="128" />
+</p>
+
 # Ink Bridge
 
 A lightweight, serverless, LAN-only Rust bridge that connects a low-RAM Windows 10 stylus tablet (e.g., 4 GB Surface Go 1 with a Metapen M3 Pro / Surface Pen) directly to an Ubuntu Wayland laptop's clipboard—built for handwritten math and AI-assisted studying.

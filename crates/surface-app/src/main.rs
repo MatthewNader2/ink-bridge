@@ -21,7 +21,12 @@ fn main() -> eframe::Result {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title("Ink Bridge — Stylus Canvas")
-            .with_inner_size([1180.0, 760.0]),
+            .with_inner_size([1180.0, 760.0])
+            .with_icon(std::sync::Arc::new(egui::IconData {
+                rgba: include_bytes!("../../../assets/icon_64.rgba").to_vec(),
+                width: 64,
+                height: 64,
+            })),
         ..Default::default()
     };
 
