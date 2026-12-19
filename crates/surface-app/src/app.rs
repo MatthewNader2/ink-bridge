@@ -1,6 +1,7 @@
 use crate::config::{ClientConfig, load_strokes_autosave, save_strokes_autosave};
 use crate::gestures::TouchGestureState;
 use crate::icons::{Icon, icon_button, paint_icon};
+use crate::win_stylus;
 use crate::ui::{
     PEN_PALETTE, adapt_ink_for_theme, chip_button, color_swatch, pill_frame, width_dot,
 };
@@ -1070,6 +1071,7 @@ impl SurfaceApp {
 
 impl eframe::App for SurfaceApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        win_stylus::install_hook_once();
         self.poll_net_events();
 
         let mut do_fit = false;
@@ -1202,7 +1204,7 @@ impl eframe::App for SurfaceApp {
                     self.pan += resp.drag_delta();
                 }
 
-                let block_for_touch = (self.pen_only_draw && self.touch.is_touch_active()) || space_pan;
+                let block_for_touch = (self.pen_only_draw && self.touch.is_touch_active() && !win_stylus::is_pen_recent()) || space_pan;
                 if !block_for_touch {
                     if self.tool == ActiveTool::Pen
                         && resp.clicked_by(egui::PointerButton::Primary)
@@ -1219,7 +1221,14 @@ impl eframe::App for SurfaceApp {
                         }
                     }
 
-                    match self.tool {
+                    let effective_tool = if win_stylus::is_eraser_active() {
+                        ActiveTool::Eraser
+                    } else if win_stylus::is_barrel_active() {
+                        ActiveTool::Select
+                    } else {
+                        self.tool
+                    };
+                    match effective_tool {
                         ActiveTool::Pen | ActiveTool::Highlighter => {
                             if resp.drag_started_by(egui::PointerButton::Primary)
                                 && let Some(pos) = resp.interact_pointer_pos()
@@ -1233,7 +1242,7 @@ impl eframe::App for SurfaceApp {
                                 let pt = self.active_filter.filter_point(StrokePoint {
                                     x: w.x,
                                     y: w.y,
-                                    pressure: 0.65,
+                                    pressure: win_stylus::current_pressure(),
                                     dt_ms: 0,
                                 });
                                 let kind = if self.tool == ActiveTool::Highlighter {
@@ -1271,7 +1280,7 @@ impl eframe::App for SurfaceApp {
                                         let pt = self.active_filter.filter_point(StrokePoint {
                                             x: w.x,
                                             y: w.y,
-                                            pressure: 0.65,
+                                            pressure: win_stylus::current_pressure(),
                                             dt_ms,
                                         });
                                         if let Some(stroke) = self.active_stroke.as_mut() {

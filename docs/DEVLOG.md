@@ -40,3 +40,12 @@
 - Implemented SolidWorks directional selection (L->R Blue Window, R->L Green Crossing) with exact segment-vs-rect geometry (fixing inner-shape selection).
 - Added 8 generous resize handles, top rotation handle with 15° Shift-snap & live CAD readouts, stylus-friendly aspect-ratio Lock/Unlock pill (auto-flipping cleanly around rotation handle), Duplicate, Flip Horizontal, and contextual Send Selected button.
 - Added GoodNotes-style hold-to-snap shapes (line/circle), Zoom-to-Fit (`F`), `Ctrl+Enter` quick-send, 100-step undo RAM cap, 2-step safe clear, and atomic crash-safe `autosave.ink` + `.bak` recovery.
+
+## 2026-12-19 — Native Windows 10 Build (Metapen M3 Pro WM_POINTER)
+- Added `win_stylus.rs` (`windows-sys` 0.59) for native `WM_POINTER` 4096-level pressure, automatic tail/button eraser, barrel-button Select, and 250 ms hardware palm rejection.
+- Enabled `windows_subsystem = "windows"` (no CMD console popup) and `[profile.release]` with `strip = true`, `lto = "thin"`.
+- **Artifact**: `target/x86_64-pc-windows-gnu/release/ink-surface-app.exe`
+- **Size**: Modified
+Dec
+- **Metadata**: PE32+ executable (GUI) x86-64 (stripped to external PDB), for MS Windows, 10 sections
+- **SHA-256**: 0745f894babcbb8643448f14de9364896ee1979d788ceaa16475f50b28e230da

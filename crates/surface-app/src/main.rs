@@ -1,8 +1,11 @@
+#![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
+
 mod app;
 mod config;
 mod gestures;
 mod icons;
 mod ui;
+mod win_stylus;
 
 use app::SurfaceApp;
 use eframe::egui;
