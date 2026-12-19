@@ -39,7 +39,7 @@ pub struct OneEuroFilter {
 
 impl Default for OneEuroFilter {
     fn default() -> Self {
-        Self::new(1.2, 0.007, 1.0)
+        Self::new(3.0, 0.05, 1.0)
     }
 }
 

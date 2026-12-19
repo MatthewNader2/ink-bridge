@@ -871,10 +871,29 @@ impl SurfaceApp {
                             self.send_strokes(ctx, delta, true);
                         }
 
-                        if chip_button(ui, "All", false, dark)
-                            .on_hover_text("Send entire canvas")
-                            .clicked()
-                        {
+                        let (all_rect, all_resp) =
+                            ui.allocate_exact_size(Vec2::new(36.0, 28.0), Sense::click());
+                        let all_fill = if all_resp.hovered() {
+                            if dark {
+                                Color32::from_rgb(51, 65, 85)
+                            } else {
+                                Color32::from_rgb(226, 232, 240)
+                            }
+                        } else if dark {
+                            Color32::from_rgb(30, 41, 59)
+                        } else {
+                            Color32::from_rgb(241, 245, 249)
+                        };
+                        ui.painter()
+                            .rect_filled(all_rect, CornerRadius::same(8), all_fill);
+                        ui.painter().text(
+                            all_rect.center(),
+                            Align2::CENTER_CENTER,
+                            "All",
+                            egui::FontId::proportional(12.0),
+                            if dark { Color32::from_rgb(226, 232, 240) } else { Color32::from_rgb(30, 41, 59) },
+                        );
+                        if all_resp.on_hover_text("Send entire canvas").clicked() {
                             let all = self.doc.strokes().to_vec();
                             self.send_strokes(ctx, all, true);
                         }
@@ -1212,21 +1231,6 @@ impl eframe::App for SurfaceApp {
 
                 let block_for_touch = (self.pen_only_draw && self.touch.is_touch_active() && !win_stylus::is_pen_recent()) || space_pan;
                 if !block_for_touch {
-                    if self.tool == ActiveTool::Pen
-                        && resp.clicked_by(egui::PointerButton::Primary)
-                        && let Some(pos) = resp.interact_pointer_pos()
-                    {
-                        let w = self.screen_to_world(pos, rect.min);
-                        let now_ms = self.epoch.elapsed().as_millis() as u64;
-                        if let Some((tx, ty)) = self.double_tap.register_tap(w.x, w.y, now_ms) {
-                            let n = self.doc.erase_at(tx, ty, 12.0 / self.zoom);
-                            if n > 0 {
-                                self.dirty_autosave = true;
-                                self.show_toast(format!("Erased {n} stroke(s)"));
-                            }
-                        }
-                    }
-
                     let effective_tool = if win_stylus::is_eraser_active() {
                         ActiveTool::Eraser
                     } else if win_stylus::is_barrel_active() {
@@ -1236,7 +1240,11 @@ impl eframe::App for SurfaceApp {
                     };
                     match effective_tool {
                         ActiveTool::Pen | ActiveTool::Highlighter => {
-                            if resp.drag_started_by(egui::PointerButton::Primary)
+                            let primary_down = ctx.input(|i| i.pointer.primary_down());
+
+                            // Start immediately on pen-down (zero drag-threshold delay)
+                            if self.active_stroke.is_none()
+                                && resp.is_pointer_button_down_on()
                                 && let Some(pos) = resp.interact_pointer_pos()
                             {
                                 let w = self.screen_to_world(pos, rect.min);
@@ -1268,34 +1276,74 @@ impl eframe::App for SurfaceApp {
                                     base_width: width,
                                     points: vec![pt],
                                 });
+                                ctx.request_repaint();
                             }
 
-                            if resp.dragged_by(egui::PointerButton::Primary)
-                                && self.active_stroke.is_some()
-                                && let Some(pos) = resp.interact_pointer_pos()
-                            {
-                                let moved = self
-                                    .last_pen_move_pos
-                                    .map_or(true, |prev| prev.distance(pos) > 3.5);
-                                if moved {
-                                    self.last_pen_move_pos = Some(pos);
-                                    self.last_pen_move_time = Instant::now();
+                            // Drain all intermediate pointer/touch samples from this frame
+                            if primary_down && self.active_stroke.is_some() {
+                                let mut samples: Vec<Pos2> = ctx.input(|i| {
+                                    i.events
+                                        .iter()
+                                        .filter_map(|ev| match ev {
+                                            egui::Event::PointerMoved(p) => Some(*p),
+                                            egui::Event::Touch {
+                                                phase: egui::TouchPhase::Move,
+                                                pos,
+                                                ..
+                                            } => Some(*pos),
+                                            _ => None,
+                                        })
+                                        .collect()
+                                });
+                                if samples.is_empty()
+                                    && let Some(pos) = resp.interact_pointer_pos()
+                                {
+                                    samples.push(pos);
+                                }
+
+                                let mut any_far_move = false;
+                                for pos in samples {
+                                    if self
+                                        .last_pen_move_pos
+                                        .map_or(true, |prev| prev.distance(pos) > 4.0)
+                                    {
+                                        self.last_pen_move_pos = Some(pos);
+                                        self.last_pen_move_time = Instant::now();
+                                        any_far_move = true;
+                                    }
                                     if !self.snapped_current {
                                         let w = self.screen_to_world(pos, rect.min);
-                                        let dt_ms = self.stroke_start.elapsed().as_millis() as u32;
-                                        let pt = self.active_filter.filter_point(StrokePoint {
-                                            x: w.x,
-                                            y: w.y,
-                                            pressure: win_stylus::current_pressure(),
-                                            dt_ms,
-                                        });
-                                        if let Some(stroke) = self.active_stroke.as_mut() {
-                                            stroke.points.push(pt);
+                                        let too_close = self
+                                            .active_stroke
+                                            .as_ref()
+                                            .and_then(|s| s.points.last())
+                                            .is_some_and(|last| {
+                                                let dx = w.x - last.x;
+                                                let dy = w.y - last.y;
+                                                (dx * dx + dy * dy) < (0.75 / self.zoom).powi(2)
+                                            });
+                                        if !too_close {
+                                            let dt_ms =
+                                                self.stroke_start.elapsed().as_millis() as u32;
+                                            let pt =
+                                                self.active_filter.filter_point(StrokePoint {
+                                                    x: w.x,
+                                                    y: w.y,
+                                                    pressure: win_stylus::current_pressure(),
+                                                    dt_ms,
+                                                });
+                                            if let Some(stroke) = self.active_stroke.as_mut() {
+                                                stroke.points.push(pt);
+                                            }
                                         }
                                     }
-                                } else if self.tool == ActiveTool::Pen
+                                }
+
+                                if !any_far_move
+                                    && self.tool == ActiveTool::Pen
                                     && !self.snapped_current
-                                    && self.last_pen_move_time.elapsed() >= Duration::from_millis(420)
+                                    && self.last_pen_move_time.elapsed()
+                                        >= Duration::from_millis(450)
                                 {
                                     let snapped = self
                                         .active_stroke
@@ -1308,14 +1356,13 @@ impl eframe::App for SurfaceApp {
                                         self.snapped_current = true;
                                         self.show_toast(label);
                                     }
-                                } else if self.tool == ActiveTool::Pen && !self.snapped_current {
-                                    ctx.request_repaint_after(Duration::from_millis(80));
                                 }
+                                ctx.request_repaint();
                             }
 
-                            if resp.drag_stopped_by(egui::PointerButton::Primary)
-                                && let Some(stroke) = self.active_stroke.take()
-                            {
+                            // Finish stroke immediately on pen-up
+                            if !primary_down && let Some(stroke) = self.active_stroke.take() {
+                                let mut erased = false;
                                 if self.tool == ActiveTool::Pen
                                     && !self.snapped_current
                                     && is_scratch_out_gesture(&stroke.points)
@@ -1323,10 +1370,12 @@ impl eframe::App for SurfaceApp {
                                 {
                                     let n = self.doc.erase_in_rect(b);
                                     if n > 0 {
+                                        erased = true;
                                         self.dirty_autosave = true;
                                         self.show_toast(format!("Scratch-out erased {n}"));
                                     }
-                                } else {
+                                }
+                                if !erased {
                                     if let Some(entry) = self.build_cache_entry(&stroke) {
                                         self.render_cache.insert(stroke.id, entry);
                                     }
