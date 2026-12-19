@@ -16,6 +16,12 @@ mod imp {
         WM_POINTERUP, WM_POINTERUPDATE,
     };
 
+    #[link(name = "user32")]
+    unsafe extern "system" {
+        fn GetActiveWindow() -> HWND;
+        fn UnregisterTouchWindow(hwnd: HWND) -> i32;
+    }
+
     const PEN_FLAG_BARREL: u32 = 0x0000_0001;
     const PEN_FLAG_INVERTED: u32 = 0x0000_0002;
     const PEN_FLAG_ERASER: u32 = 0x0000_0004;
@@ -24,6 +30,7 @@ mod imp {
     static PRESSURE_BITS: AtomicU32 = AtomicU32::new(0.65_f32.to_bits());
     static PEN_FLAGS: AtomicU32 = AtomicU32::new(0);
     static LAST_PEN_MS: AtomicU64 = AtomicU64::new(0);
+    static LAST_PEN_POINTER_ID: AtomicU64 = AtomicU64::new(0);
     static EPOCH: OnceLock<Instant> = OnceLock::new();
 
     fn now_ms() -> u64 {
@@ -46,6 +53,7 @@ mod imp {
             let mut ptype: i32 = 0;
             if unsafe { GetPointerType(pointer_id, &mut ptype) } != 0 && ptype == PT_PEN {
                 LAST_PEN_MS.store(now_ms(), Ordering::Relaxed);
+                LAST_PEN_POINTER_ID.store(pointer_id as u64, Ordering::Relaxed);
                 let mut pen_info: POINTER_PEN_INFO = unsafe { std::mem::zeroed() };
                 if unsafe { GetPointerPenInfo(pointer_id, &mut pen_info) } != 0 {
                     let p = if pen_info.pressure == 0 {
@@ -68,10 +76,17 @@ mod imp {
         if HOOKED.load(Ordering::Relaxed) {
             return;
         }
-        let hwnd = unsafe { GetForegroundWindow() };
+        let mut hwnd = unsafe { GetActiveWindow() };
+        if hwnd.is_null() {
+            hwnd = unsafe { GetForegroundWindow() };
+        }
         if !hwnd.is_null() {
             let ok = unsafe { SetWindowSubclass(hwnd, Some(subclass_proc), 0x494E_4B31, 0) };
             if ok != 0 {
+                // Disable legacy WM_TOUCH so Windows delivers native WM_POINTER* for pen & touch
+                unsafe {
+                    let _ = UnregisterTouchWindow(hwnd);
+                }
                 HOOKED.store(true, Ordering::Relaxed);
             }
         }
@@ -92,7 +107,12 @@ mod imp {
 
     pub fn is_pen_recent() -> bool {
         let last = LAST_PEN_MS.load(Ordering::Relaxed);
-        last > 0 && now_ms().saturating_sub(last) <= 250
+        last > 0 && now_ms().saturating_sub(last) <= 300
+    }
+
+    pub fn is_pen_pointer(touch_id: u64) -> bool {
+        let last_id = LAST_PEN_POINTER_ID.load(Ordering::Relaxed);
+        touch_id != 0 && touch_id == last_id && is_pen_recent()
     }
 }
 
@@ -103,8 +123,10 @@ mod imp {
     pub fn is_eraser_active() -> bool { false }
     pub fn is_barrel_active() -> bool { false }
     pub fn is_pen_recent() -> bool { false }
+    pub fn is_pen_pointer(_touch_id: u64) -> bool { false }
 }
 
 pub use imp::{
-    current_pressure, install_hook_once, is_barrel_active, is_eraser_active, is_pen_recent,
+    current_pressure, install_hook_once, is_barrel_active, is_eraser_active, is_pen_pointer,
+    is_pen_recent,
 };

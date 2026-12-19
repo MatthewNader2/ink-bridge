@@ -1,3 +1,4 @@
+use crate::win_stylus;
 use eframe::egui::{self, Pos2, TouchId, TouchPhase, Vec2};
 use std::collections::HashMap;
 use std::time::Instant;
@@ -53,8 +54,17 @@ impl TouchGestureState {
             ..Default::default()
         };
 
-        // 1. Multi-touch pinch-to-zoom & two-finger pan
-        if let Some(mt) = ctx.input(|i| i.multi_touch()) {
+        let pen_active = win_stylus::is_pen_recent();
+        if pen_active {
+            // Hardware palm & pen rejection: never treat pen or resting palm as finger pan/pinch
+            self.active.clear();
+            self.peak_fingers = 0;
+            self.gesture_start = None;
+            self.gesture_max_travel = 0.0;
+        }
+
+        // 1. Multi-touch pinch-to-zoom & two-finger pan (disabled while pen is active)
+        if !pen_active && let Some(mt) = ctx.input(|i| i.multi_touch()) {
             if (mt.zoom_delta - 1.0).abs() > 0.0005 {
                 action.zoom_factor = mt.zoom_delta;
                 action.zoom_center = Some(mt.center_pos);
@@ -85,6 +95,10 @@ impl TouchGestureState {
         });
 
         for (id, phase, pos) in touch_events {
+            if pen_active || win_stylus::is_pen_pointer(id.0) {
+                self.active.remove(&id.0);
+                continue;
+            }
             match phase {
                 TouchPhase::Start => {
                     if !canvas_rect.contains(pos) {
