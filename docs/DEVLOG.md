@@ -19,3 +19,8 @@
 - Implemented Catmull-Rom spline interpolation with pressure-to-radius gamma curve.
 - Implemented MS Journal-style double-tap erase, scratch-out zig-zag erase, and AABB-rejected hit-testing.
 - Implemented `InkDocument` with undo/redo, box-select filtering, auto-crop bounds, and `strokes_since_last_send()` delta tracking.
+
+## 2026-12-19 — LAN Transport & High-DPI Vector-to-PNG Renderer
+- Implemented lean `std::net` framed TCP transport in `ink-net` (port 47821, timeouts, ACK loop).
+- Implemented `tiny-skia` vector-to-PNG renderer in `ink-ubuntu-daemon` with 1-Euro smoothing, Catmull-Rom pressure ribbons, dot support, and grid-stripped white background.
+- Verified `--demo` pipeline end-to-end into Ubuntu 24.04 Wayland clipboard.

@@ -7,4 +7,7 @@ edition.workspace = true
 anyhow.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
+tiny-skia = "0.11"
 ink-protocol = { path = "../protocol" }
+ink-engine = { path = "../ink-engine" }
+ink-net = { path = "../net" }
