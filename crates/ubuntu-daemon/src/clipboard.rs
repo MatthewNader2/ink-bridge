@@ -5,6 +5,7 @@ use tracing::debug;
 
 pub trait ClipboardBackend {
     fn set_png(&self, png_bytes: &[u8]) -> Result<()>;
+    #[allow(dead_code)]
     fn set_text(&self, text: &str) -> Result<()>;
 }
 
@@ -41,6 +42,7 @@ impl ClipboardBackend for WaylandClipboard {
         Self::run_wl_copy("image/png", png_bytes)
     }
 
+    #[allow(dead_code)]
     fn set_text(&self, text: &str) -> Result<()> {
         Self::run_wl_copy("text/plain;charset=utf-8", text.as_bytes())
     }

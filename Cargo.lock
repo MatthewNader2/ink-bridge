@@ -89,8 +89,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "ink-ink-engine"
+name = "ink-engine"
 version = "0.1.0"
+dependencies = [
+ "ink-protocol",
+]
 
 [[package]]
 name = "ink-net"

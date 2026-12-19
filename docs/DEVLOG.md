@@ -13,3 +13,9 @@
 - Set `debug = "line-tables-only"` in `[profile.dev]` to keep `target/` small on low disk space.
 - Implemented `ink-protocol` (length-prefixed `postcard` frames, vector strokes, PNG push, reverse push, ACK).
 - Implemented `WaylandClipboard` in `ink-ubuntu-daemon` using `wl-copy` with `Stdio::null()` to avoid background-fork hangs.
+
+## 2026-12-19 — Pure-Rust Stylus Enhancement Layer (`ink-engine`)
+- Implemented 1-Euro adaptive filter for jitter removal without stroke lag.
+- Implemented Catmull-Rom spline interpolation with pressure-to-radius gamma curve.
+- Implemented MS Journal-style double-tap erase, scratch-out zig-zag erase, and AABB-rejected hit-testing.
+- Implemented `InkDocument` with undo/redo, box-select filtering, auto-crop bounds, and `strokes_since_last_send()` delta tracking.
