@@ -7,3 +7,9 @@
   - Pure-Rust `ink-engine` for MS Journal-style smoothing (1-Euro + Catmull-Rom), pressure ribbons, and double-tap/scratch-out erase.
   - Starting development on Ubuntu 24.04 Wayland first (`ubuntu-daemon` + `protocol` + `ink-engine`).
 - **Next**: Verify Wayland background clipboard behavior on GNOME 46, then implement `protocol` + clipboard injector.
+
+## 2026-12-19 — Protocol Schema & Wayland Clipboard Backend
+- Verified Ubuntu 24.04 GNOME Wayland background `wl-copy` works cleanly.
+- Set `debug = "line-tables-only"` in `[profile.dev]` to keep `target/` small on low disk space.
+- Implemented `ink-protocol` (length-prefixed `postcard` frames, vector strokes, PNG push, reverse push, ACK).
+- Implemented `WaylandClipboard` in `ink-ubuntu-daemon` using `wl-copy` with `Stdio::null()` to avoid background-fork hangs.

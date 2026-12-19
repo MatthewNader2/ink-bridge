@@ -13,8 +13,12 @@ version = "0.1.0"
 edition = "2024"
 license = "MIT"
 
+[profile.dev]
+debug = "line-tables-only"
+
 [workspace.dependencies]
 serde = { version = "1", features = ["derive"] }
+postcard = { version = "1", features = ["alloc"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 anyhow = "1"
