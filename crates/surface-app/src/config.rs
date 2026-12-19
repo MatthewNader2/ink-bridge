@@ -8,12 +8,16 @@ pub struct ClientConfig {
     pub auth_token: Option<String>,
 }
 
+fn config_dir() -> PathBuf {
+    let base = std::env::var("HOME")
+        .or_else(|_| std::env::var("USERPROFILE"))
+        .unwrap_or_else(|_| ".".into());
+    PathBuf::from(base).join(".config/ink-bridge")
+}
+
 impl ClientConfig {
     fn path() -> PathBuf {
-        let base = std::env::var("HOME")
-            .or_else(|_| std::env::var("USERPROFILE"))
-            .unwrap_or_else(|_| ".".into());
-        PathBuf::from(base).join(".config/ink-bridge/client.cfg")
+        config_dir().join("client.cfg")
     }
 
     pub fn load() -> Self {
@@ -35,12 +39,42 @@ impl ClientConfig {
     }
 
     pub fn save(&self) {
-        let path = Self::path();
-        if let Some(parent) = path.parent() {
-            let _ = fs::create_dir_all(parent);
-        }
+        let dir = config_dir();
+        let _ = fs::create_dir_all(&dir);
         let host = self.host_addr.map(|a| a.to_string()).unwrap_or_default();
         let token = self.auth_token.as_deref().unwrap_or_default();
-        let _ = fs::write(path, format!("host={host}\ntoken={token}\n"));
+        let _ = fs::write(Self::path(), format!("host={host}\ntoken={token}\n"));
     }
+}
+
+/// Atomic crash-safe write: writes `.tmp`, preserves `.bak`, then renames into place.
+pub fn save_strokes_autosave(strokes: &[ink_protocol::Stroke]) {
+    let dir = config_dir();
+    let _ = fs::create_dir_all(&dir);
+    let main_path = dir.join("autosave.ink");
+    let bak_path = dir.join("autosave.bak.ink");
+    let tmp_path = dir.join("autosave.ink.tmp");
+
+    let Ok(bytes) = postcard::to_allocvec(&strokes.to_vec()) else {
+        return;
+    };
+    if fs::write(&tmp_path, &bytes).is_ok() {
+        if main_path.exists() {
+            let _ = fs::copy(&main_path, &bak_path);
+        }
+        let _ = fs::rename(&tmp_path, &main_path);
+    }
+}
+
+/// Loads `autosave.ink`, automatically falling back to `autosave.bak.ink` if corrupted.
+pub fn load_strokes_autosave() -> Vec<ink_protocol::Stroke> {
+    let dir = config_dir();
+    for name in ["autosave.ink", "autosave.bak.ink"] {
+        if let Ok(bytes) = fs::read(dir.join(name))
+            && let Ok(strokes) = postcard::from_bytes::<Vec<ink_protocol::Stroke>>(&bytes)
+        {
+            return strokes;
+        }
+    }
+    Vec::new()
 }

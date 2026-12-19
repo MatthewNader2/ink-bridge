@@ -1,7 +1,11 @@
 mod app;
 mod config;
+mod gestures;
+mod icons;
+mod ui;
 
 use app::SurfaceApp;
+use eframe::egui;
 use tracing_subscriber::EnvFilter;
 
 fn main() -> eframe::Result {
@@ -12,15 +16,18 @@ fn main() -> eframe::Result {
         .init();
 
     let options = eframe::NativeOptions {
-        viewport: eframe::egui::ViewportBuilder::default()
+        viewport: egui::ViewportBuilder::default()
             .with_title("Ink Bridge — Stylus Canvas")
-            .with_inner_size([1120.0, 740.0]),
+            .with_inner_size([1180.0, 760.0]),
         ..Default::default()
     };
 
     eframe::run_native(
         "Ink Bridge",
         options,
-        Box::new(|_cc| Ok(Box::new(SurfaceApp::new()))),
+        Box::new(|cc| {
+            cc.egui_ctx.set_visuals(egui::Visuals::light());
+            Ok(Box::new(SurfaceApp::new()))
+        }),
     )
 }

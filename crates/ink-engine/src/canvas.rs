@@ -1,4 +1,4 @@
-use crate::gesture::{hit_test_stroke, rects_intersect, stroke_bounds};
+use crate::gesture::{hit_test_stroke, rects_intersect, stroke_bounds, stroke_crosses_rect, stroke_fully_in_rect};
 use ink_protocol::{Rect, Stroke};
 
 #[derive(Debug, Default)]
@@ -29,6 +29,10 @@ impl InkDocument {
     }
 
     fn snapshot_for_undo(&mut self) {
+        const MAX_UNDO_STEPS: usize = 100;
+        if self.undo_stack.len() >= MAX_UNDO_STEPS {
+            self.undo_stack.remove(0);
+        }
         self.undo_stack.push(self.strokes.clone());
         self.redo_stack.clear();
     }
@@ -64,6 +68,13 @@ impl InkDocument {
         self.strokes
             .retain(|s| stroke_bounds(s).is_none_or(|b| !rects_intersect(b, region)));
         before - self.strokes.len()
+    }
+
+    pub fn clear(&mut self) {
+        if !self.strokes.is_empty() {
+            self.snapshot_for_undo();
+            self.strokes.clear();
+        }
     }
 
     pub fn undo(&mut self) -> bool {
@@ -134,5 +145,135 @@ impl InkDocument {
             width: (max_x - min_x) + padding * 2.0,
             height: (max_y - min_y) + padding * 2.0,
         })
+    }
+
+    pub fn snapshot_undo(&mut self) {
+        self.snapshot_for_undo();
+    }
+
+    pub fn load_strokes(&mut self, strokes: Vec<Stroke>) {
+        let max_id = strokes.iter().map(|s| s.id).max().unwrap_or(0);
+        self.strokes = strokes;
+        self.next_stroke_id = max_id + 1;
+        self.undo_stack.clear();
+        self.redo_stack.clear();
+    }
+
+    pub fn strokes_by_ids(&self, ids: &[u64]) -> Vec<Stroke> {
+        self.strokes
+            .iter()
+            .filter(|s| ids.contains(&s.id))
+            .cloned()
+            .collect()
+    }
+
+    pub fn translate_strokes_live(&mut self, ids: &[u64], dx: f32, dy: f32) {
+        for s in &mut self.strokes {
+            if ids.contains(&s.id) {
+                for p in &mut s.points {
+                    p.x += dx;
+                    p.y += dy;
+                }
+            }
+        }
+    }
+
+    pub fn scale_strokes_live(&mut self, ids: &[u64], anchor_x: f32, anchor_y: f32, sx: f32, sy: f32) {
+        for s in &mut self.strokes {
+            if ids.contains(&s.id) {
+                for p in &mut s.points {
+                    p.x = anchor_x + (p.x - anchor_x) * sx;
+                    p.y = anchor_y + (p.y - anchor_y) * sy;
+                }
+            }
+        }
+    }
+
+    pub fn delete_strokes(&mut self, ids: &[u64]) -> usize {
+        let before = self.strokes.len();
+        if !self.strokes.iter().any(|s| ids.contains(&s.id)) {
+            return 0;
+        }
+        self.snapshot_for_undo();
+        self.strokes.retain(|s| !ids.contains(&s.id));
+        before - self.strokes.len()
+    }
+
+    pub fn recolor_strokes(&mut self, ids: &[u64], color: [u8; 4]) {
+        if !self.strokes.iter().any(|s| ids.contains(&s.id)) {
+            return;
+        }
+        self.snapshot_for_undo();
+        for s in &mut self.strokes {
+            if ids.contains(&s.id) {
+                s.color = color;
+            }
+        }
+    }
+
+    pub fn duplicate_strokes(&mut self, ids: &[u64], dx: f32, dy: f32) -> Vec<u64> {
+        let originals = self.strokes_by_ids(ids);
+        if originals.is_empty() {
+            return Vec::new();
+        }
+        self.snapshot_for_undo();
+        let mut new_ids = Vec::with_capacity(originals.len());
+        for mut s in originals {
+            let id = self.alloc_id();
+            s.id = id;
+            for p in &mut s.points {
+                p.x += dx;
+                p.y += dy;
+            }
+            self.strokes.push(s);
+            new_ids.push(id);
+        }
+        new_ids
+    }
+
+    /// SolidWorks Left->Right (Blue): selects strokes completely enclosed by `selection`.
+    pub fn strokes_window_select(&self, selection: Rect) -> Vec<Stroke> {
+        self.strokes
+            .iter()
+            .filter(|s| stroke_fully_in_rect(s, selection))
+            .cloned()
+            .collect()
+    }
+
+    /// SolidWorks Right->Left (Green): selects strokes whose ink touches or crosses `selection`.
+    pub fn strokes_crossing_select(&self, selection: Rect) -> Vec<Stroke> {
+        self.strokes
+            .iter()
+            .filter(|s| stroke_crosses_rect(s, selection))
+            .cloned()
+            .collect()
+    }
+
+    pub fn rotate_strokes_live(&mut self, ids: &[u64], cx: f32, cy: f32, angle_rad: f32) {
+        let (sin_a, cos_a) = angle_rad.sin_cos();
+        for s in &mut self.strokes {
+            if ids.contains(&s.id) {
+                for p in &mut s.points {
+                    let dx = p.x - cx;
+                    let dy = p.y - cy;
+                    p.x = cx + dx * cos_a - dy * sin_a;
+                    p.y = cy + dx * sin_a + dy * cos_a;
+                }
+            }
+        }
+    }
+
+    pub fn flip_strokes_horizontal(&mut self, ids: &[u64], cx: f32) {
+        if !self.strokes.iter().any(|s| ids.contains(&s.id)) {
+            return;
+        }
+        self.snapshot_for_undo();
+        for s in &mut self.strokes {
+            if ids.contains(&s.id) {
+                for p in &mut s.points {
+                    p.x = 2.0 * cx - p.x;
+                }
+            }
+        }
     }
 }

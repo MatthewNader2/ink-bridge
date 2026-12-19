@@ -78,4 +78,41 @@ mod tests {
         assert!(doc.undo());
         assert_eq!(doc.strokes().len(), 2);
     }
+
+    #[test]
+    fn inner_shape_selected_without_outer_ring() {
+        let mut doc = canvas::InkDocument::new();
+        // Hollow outer square: (0,0) -> (200,0) -> (200,200) -> (0,200) -> (0,0)
+        let outer = doc.alloc_id();
+        doc.add_stroke(Stroke {
+            id: outer,
+            tool: ToolKind::Pen,
+            color: [0, 0, 0, 255],
+            base_width: 2.0,
+            points: vec![
+                pt(0.0, 0.0, 0.7, 0),
+                pt(200.0, 0.0, 0.7, 10),
+                pt(200.0, 200.0, 0.7, 20),
+                pt(0.0, 200.0, 0.7, 30),
+                pt(0.0, 0.0, 0.7, 40),
+            ],
+        });
+        // Small inner line inside (80,80)..(120,120)
+        let inner = doc.alloc_id();
+        doc.add_stroke(Stroke {
+            id: inner,
+            tool: ToolKind::Pen,
+            color: [0, 0, 0, 255],
+            base_width: 2.0,
+            points: vec![pt(80.0, 80.0, 0.7, 0), pt(120.0, 120.0, 0.7, 10)],
+        });
+
+        let sel = ink_protocol::Rect { x: 60.0, y: 60.0, width: 80.0, height: 80.0 };
+        let win = doc.strokes_window_select(sel);
+        let cross = doc.strokes_crossing_select(sel);
+        assert_eq!(win.len(), 1);
+        assert_eq!(win[0].id, inner);
+        assert_eq!(cross.len(), 1);
+        assert_eq!(cross[0].id, inner);
+    }
 }

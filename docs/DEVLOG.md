@@ -34,3 +34,9 @@
 - Implemented `ink-surface-app` with Infinite & A4 modes, Blank/Ruled/Grid/DotGrid paper (stripped on export), Pen/Highlighter/Eraser/Box-Select/Pan tools, and persistent pairing config.
 - Wired live 1-Euro smoothing, Catmull-Rom rendering, double-tap & scratch-out erase, non-blocking LAN send, and green border ACK flash.
 - Verified full draw → LAN → render → Wayland `Ctrl+V` workflow live on Ubuntu 24.04.
+
+## 2026-12-19 — Full UI Overhaul, SolidWorks Selection, Rotation & Safety
+- Built custom vector icon system (`icons.rs`) and full dark/light theme sync across pills, ink swatches, and canvas.
+- Implemented SolidWorks directional selection (L->R Blue Window, R->L Green Crossing) with exact segment-vs-rect geometry (fixing inner-shape selection).
+- Added 8 generous resize handles, top rotation handle with 15° Shift-snap & live CAD readouts, stylus-friendly aspect-ratio Lock/Unlock pill (auto-flipping cleanly around rotation handle), Duplicate, Flip Horizontal, and contextual Send Selected button.
+- Added GoodNotes-style hold-to-snap shapes (line/circle), Zoom-to-Fit (`F`), `Ctrl+Enter` quick-send, 100-step undo RAM cap, 2-step safe clear, and atomic crash-safe `autosave.ink` + `.bak` recovery.

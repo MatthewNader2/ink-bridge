@@ -1611,6 +1611,7 @@ dependencies = [
  "ink-engine",
  "ink-net",
  "ink-protocol",
+ "postcard",
  "tracing",
  "tracing-subscriber",
 ]
