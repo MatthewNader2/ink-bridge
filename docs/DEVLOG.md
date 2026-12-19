@@ -29,3 +29,8 @@
 - Added UDP LAN discovery beacon (port 47822) in `ink-net` with zero external crates.
 - Added one-time 6-digit PIN pairing and 256-bit token persistence (`~/.config/ink-bridge/tokens.txt`) in `ink-ubuntu-daemon`.
 - Verified end-to-end LAN discovery, pairing, authenticated `PushVectors`, Wayland PNG clipboard paste, and `Ack` (~107 ms total).
+
+## 2026-12-19 — Cross-Platform `surface-app` Canvas GUI (`eframe` / `egui`)
+- Implemented `ink-surface-app` with Infinite & A4 modes, Blank/Ruled/Grid/DotGrid paper (stripped on export), Pen/Highlighter/Eraser/Box-Select/Pan tools, and persistent pairing config.
+- Wired live 1-Euro smoothing, Catmull-Rom rendering, double-tap & scratch-out erase, non-blocking LAN send, and green border ACK flash.
+- Verified full draw → LAN → render → Wayland `Ctrl+V` workflow live on Ubuntu 24.04.

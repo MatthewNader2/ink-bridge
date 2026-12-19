@@ -5,7 +5,7 @@ members = [
     "crates/ink-engine",
     "crates/net",
     "crates/ubuntu-daemon",
-    # "crates/surface-app", # Enabled when targeting Windows / cross-compiling
+    "crates/surface-app",
 ]
 
 [workspace.package]
