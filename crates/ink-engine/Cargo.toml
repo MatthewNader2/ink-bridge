@@ -1,0 +1,6 @@
+[package]
+name = "ink-ink-engine"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
