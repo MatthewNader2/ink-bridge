@@ -3,3 +3,4 @@
 *.pdb
 .env
 logs/
+*.ink
