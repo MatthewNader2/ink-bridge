@@ -66,7 +66,14 @@ pub fn discover_hosts(timeout: Duration) -> Result<Vec<(SocketAddr, DiscoveryRep
                     found.push((SocketAddr::new(src.ip(), reply.tcp_port), reply));
                 }
             }
-            Err(e) if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => continue,
+            Err(e)
+                if matches!(
+                    e.kind(),
+                    ErrorKind::WouldBlock | ErrorKind::TimedOut | ErrorKind::ConnectionReset
+                ) || e.raw_os_error() == Some(10054) =>
+            {
+                continue;
+            }
             Err(e) => return Err(e.into()),
         }
     }

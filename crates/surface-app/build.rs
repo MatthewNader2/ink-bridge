@@ -3,39 +3,37 @@ use std::path::PathBuf;
 use std::process::Command;
 
 fn main() {
-    println!("cargo:rerun-if-changed=../../assets/inkbridge.ico");
-    println!("cargo:rerun-if-changed=../../assets/inkbridge.rc");
-
-    if env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
+    let target_os = env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
+    if target_os != "windows" {
         return;
     }
 
     let manifest_dir = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap());
-    let assets_dir = manifest_dir.join("../../assets");
-    let rc_file = assets_dir.join("inkbridge.rc");
-    let out_res = PathBuf::from(env::var("OUT_DIR").unwrap()).join("inkbridge.res");
+    let assets_dir = manifest_dir
+        .join("../../assets")
+        .canonicalize()
+        .expect("assets/ directory not found");
+    let rc_path = assets_dir.join("inkbridge.rc");
+    let ico_path = assets_dir.join("inkbridge.ico");
 
-    let windres = if Command::new("x86_64-w64-mingw32-windres")
-        .arg("--version")
-        .output()
-        .is_ok()
-    {
-        "x86_64-w64-mingw32-windres"
-    } else {
-        "windres"
-    };
+    println!("cargo:rerun-if-changed={}", rc_path.display());
+    println!("cargo:rerun-if-changed={}", ico_path.display());
 
-    let status = Command::new(windres)
-        .arg(&rc_file)
+    let out_dir = PathBuf::from(env::var("OUT_DIR").unwrap());
+    let obj_path = out_dir.join("inkbridge_res.o");
+
+    let status = Command::new("x86_64-w64-mingw32-windres")
         .arg("-I")
         .arg(&assets_dir)
+        .arg("-i")
+        .arg(&rc_path)
         .arg("-O")
         .arg("coff")
         .arg("-o")
-        .arg(&out_res)
+        .arg(&obj_path)
         .status()
-        .expect("failed to run windres to embed Windows .exe icon");
-    assert!(status.success(), "windres failed");
+        .expect("failed to execute x86_64-w64-mingw32-windres");
 
-    println!("cargo:rustc-link-arg={}", out_res.display());
+    assert!(status.success(), "windres failed to compile inkbridge.rc");
+    println!("cargo:rustc-link-arg-bin=ink-surface-app={}", obj_path.display());
 }
